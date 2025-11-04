@@ -1,0 +1,332 @@
+// Prisma Schema for Networking Platform
+// Database: SQLite (simple, portable, no external server needed)
+// ORM: Prisma (type-safety, migrations, great DX)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// ENUMS (convertidos para String devido ao SQLite)
+// ============================================================================
+// IntentionStatus: "PENDING" | "APPROVED" | "REJECTED"
+// MemberStatus: "ACTIVE" | "INACTIVE" | "SUSPENDED"
+// ReferralStatus: "PENDING" | "IN_PROGRESS" | "CLOSED_WON" | "CLOSED_LOST"
+// PaymentStatus: "PENDING" | "PAID" | "OVERDUE" | "CANCELLED"
+// UserRole: "ADMIN" | "MEMBER"
+
+// ============================================================================
+// USER & AUTHENTICATION
+// ============================================================================
+
+model User {
+  id           String  @id @default(uuid())
+  email        String  @unique
+  passwordHash String? // Hash da senha (bcrypt)
+  role         String  @default("MEMBER") // "ADMIN" | "MEMBER"
+  memberId     String? @unique
+  member       Member? @relation(fields: [memberId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// ============================================================================
+// ADMISSION FLOW
+// ============================================================================
+
+/// Intenção de participação no grupo (formulário inicial público)
+model Intention {
+  id           String  @id @default(uuid())
+  fullName     String
+  email        String
+  phone        String
+  businessArea String // Área de atuação
+  companyName  String?
+  description  String? // Motivação para participar
+  status       String  @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED"
+
+  // Relacionamento: se aprovado, pode gerar convite
+  invitation Invitation?
+
+  // Audit fields
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  reviewedAt DateTime?
+  reviewedBy String? // Admin email/name
+
+  @@map("intentions")
+}
+
+/// Convite gerado após aprovação da intenção
+model Invitation {
+  id          String    @id @default(uuid())
+  token       String    @unique @default(uuid()) // Token único para link de cadastro
+  email       String
+  intentionId String    @unique
+  intention   Intention @relation(fields: [intentionId], references: [id])
+
+  // Controle
+  expiresAt DateTime // Data de expiração do convite
+  usedAt    DateTime? // Quando foi utilizado
+  isUsed    Boolean   @default(false)
+
+  // Relacionamento: um convite pode gerar um membro
+  member Member?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("invitations")
+}
+
+// ============================================================================
+// MEMBERS
+// ============================================================================
+
+/// Membro completo do grupo (após preencher cadastro via token)
+model Member {
+  id String @id @default(uuid())
+
+  // Relacionamentos
+  invitationId String     @unique
+  invitation   Invitation @relation(fields: [invitationId], references: [id])
+  user         User?
+
+  // Dados Pessoais
+  fullName  String
+  email     String    @unique
+  phone     String
+  birthDate DateTime?
+  cpf       String?   @unique
+
+  // Dados Profissionais
+  companyName        String
+  businessArea       String // Categoria/Segmento
+  jobTitle           String // Cargo
+  companyDescription String?
+  website            String?
+
+  // Dados de Endereço
+  address String?
+  city    String?
+  state   String?
+  zipCode String?
+
+  // Redes Sociais
+  linkedin  String?
+  instagram String?
+  facebook  String?
+
+  // Foto de perfil
+  photoUrl String?
+
+  // Status
+  status String @default("ACTIVE") // "ACTIVE" | "INACTIVE" | "SUSPENDED"
+
+  // Relacionamentos N:M e 1:N
+  referralsSent      Referral[]     @relation("ReferralFrom")
+  referralsReceived  Referral[]     @relation("ReferralTo")
+  attendances        Attendance[]
+  oneOnOnesInitiated OneOnOne[]     @relation("OneOnOneInitiator")
+  oneOnOnesReceived  OneOnOne[]     @relation("OneOnOneReceiver")
+  thankYousSent      ThankYou[]     @relation("ThankYouFrom")
+  thankYousReceived  ThankYou[]     @relation("ThankYouTo")
+  subscriptions      Subscription[]
+
+  // Audit
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  joinedAt  DateTime @default(now())
+
+  @@map("members")
+}
+
+// ============================================================================
+// REFERRALS (INDICAÇÕES)
+// ============================================================================
+
+/// Indicações de negócio entre membros
+model Referral {
+  id String @id @default(uuid())
+
+  // Quem indica e quem recebe
+  fromMemberId String
+  fromMember   Member @relation("ReferralFrom", fields: [fromMemberId], references: [id])
+  toMemberId   String
+  toMember     Member @relation("ReferralTo", fields: [toMemberId], references: [id])
+
+  // Dados da indicação
+  clientName          String // Nome do cliente indicado
+  clientContact       String? // Telefone/email do cliente
+  businessDescription String // Descrição da oportunidade
+  estimatedValue      Float? // Valor estimado do negócio
+
+  // Status e acompanhamento
+  status      String  @default("PENDING") // "PENDING" | "IN_PROGRESS" | "CLOSED_WON" | "CLOSED_LOST"
+  notes       String? // Observações/atualizações
+  closedValue Float? // Valor real do negócio fechado
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  closedAt  DateTime?
+
+  @@map("referrals")
+}
+
+// ============================================================================
+// MEETINGS & ATTENDANCE
+// ============================================================================
+
+/// Reuniões do grupo
+model Meeting {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  date        DateTime
+  location    String?
+  isVirtual   Boolean  @default(false)
+  meetingUrl  String? // Link para reunião virtual
+
+  // Relacionamentos
+  attendances Attendance[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("meetings")
+}
+
+/// Check-in de presença nas reuniões
+model Attendance {
+  id String @id @default(uuid())
+
+  meetingId String
+  meeting   Meeting @relation(fields: [meetingId], references: [id])
+  memberId  String
+  member    Member  @relation(fields: [memberId], references: [id])
+
+  // Controle de presença
+  checkedInAt  DateTime @default(now())
+  isPresent    Boolean  @default(true)
+  isSubstitute Boolean  @default(false) // Se veio como substituto
+  notes        String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([meetingId, memberId])
+  @@map("attendances")
+}
+
+// ============================================================================
+// ONE-ON-ONES
+// ============================================================================
+
+/// Reuniões 1-a-1 entre membros
+model OneOnOne {
+  id String @id @default(uuid())
+
+  initiatorId String
+  initiator   Member @relation("OneOnOneInitiator", fields: [initiatorId], references: [id])
+  receiverId  String
+  receiver    Member @relation("OneOnOneReceiver", fields: [receiverId], references: [id])
+
+  scheduledAt DateTime
+  completedAt DateTime?
+  location    String?
+  notes       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("one_on_ones")
+}
+
+// ============================================================================
+// ANNOUNCEMENTS & THANK YOUS
+// ============================================================================
+
+/// Avisos e comunicados
+model Announcement {
+  id          String   @id @default(uuid())
+  title       String
+  content     String
+  authorName  String // Admin ou membro que postou
+  isPinned    Boolean  @default(false)
+  publishedAt DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("announcements")
+}
+
+/// Agradecimentos públicos entre membros
+model ThankYou {
+  id String @id @default(uuid())
+
+  fromMemberId String
+  fromMember   Member @relation("ThankYouFrom", fields: [fromMemberId], references: [id])
+  toMemberId   String
+  toMember     Member @relation("ThankYouTo", fields: [toMemberId], references: [id])
+
+  message  String
+  isPublic Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("thank_yous")
+}
+
+// ============================================================================
+// FINANCES
+// ============================================================================
+
+/// Controle de mensalidades
+model Subscription {
+  id String @id @default(uuid())
+
+  memberId String
+  member   Member @relation(fields: [memberId], references: [id])
+
+  monthYear String // Formato: "2024-01" (YYYY-MM)
+  amount    Float
+  dueDate   DateTime
+
+  // Relacionamento com pagamentos
+  payment Payment?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([memberId, monthYear])
+  @@map("subscriptions")
+}
+
+/// Pagamentos realizados
+model Payment {
+  id String @id @default(uuid())
+
+  subscriptionId String       @unique
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+
+  amount        Float
+  paidAt        DateTime?
+  status        String    @default("PENDING") // "PENDING" | "PAID" | "OVERDUE" | "CANCELLED"
+  paymentMethod String? // PIX, TED, Cartão, etc
+  transactionId String? // ID da transação
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("payments")
+}
