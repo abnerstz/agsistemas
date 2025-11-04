@@ -35,7 +35,6 @@ export default function LoginPage() {
     resolver: zodResolver(loginSchema),
   });
 
-  // Se já estiver logado, redirecionar
   useEffect(() => {
     if (user) {
       router.push(user.role === 'ADMIN' ? '/admin/dashboard' : '/member/dashboard');
@@ -52,9 +51,7 @@ export default function LoginPage() {
         description: `Bem-vindo, ${data.email}`,
       });
 
-      // Aguardar um pouco para garantir que o estado foi atualizado
       setTimeout(() => {
-        // Recuperar user do localStorage para garantir que temos o role
         const savedUser = localStorage.getItem('user');
         if (savedUser) {
           try {
@@ -62,7 +59,6 @@ export default function LoginPage() {
             const redirectPath = user.role === 'ADMIN' ? '/admin/dashboard' : '/member/dashboard';
             router.push(redirectPath);
           } catch {
-            // Fallback: redirecionar para dashboard do membro
             router.push('/member/dashboard');
           }
         } else {

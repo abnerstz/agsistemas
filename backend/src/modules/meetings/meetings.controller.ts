@@ -22,10 +22,6 @@ import { RolesGuard, Roles } from '../auth/guards/roles.guard';
 export class MeetingsController {
   constructor(private readonly meetingsService: MeetingsService) {}
 
-  /**
-   * POST /api/meetings
-   * Criar nova reunião (admin only)
-   */
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -34,10 +30,6 @@ export class MeetingsController {
     return this.meetingsService.create(createMeetingDto);
   }
 
-  /**
-   * GET /api/meetings
-   * Listar reuniões
-   */
   @Get()
   findAll(@Query('upcoming') upcoming?: string, @Query('past') past?: string) {
     return this.meetingsService.findAll({
@@ -46,19 +38,11 @@ export class MeetingsController {
     });
   }
 
-  /**
-   * GET /api/meetings/:id
-   * Buscar reunião por ID
-   */
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.meetingsService.findOne(id);
   }
 
-  /**
-   * PATCH /api/meetings/:id
-   * Atualizar reunião (admin only)
-   */
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -66,10 +50,6 @@ export class MeetingsController {
     return this.meetingsService.update(id, updateMeetingDto);
   }
 
-  /**
-   * DELETE /api/meetings/:id
-   * Deletar reunião (admin only)
-   */
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -78,20 +58,12 @@ export class MeetingsController {
     await this.meetingsService.remove(id);
   }
 
-  /**
-   * POST /api/meetings/check-in
-   * Registrar presença
-   */
   @Post('check-in')
   @HttpCode(HttpStatus.CREATED)
   checkIn(@Body() createAttendanceDto: CreateAttendanceDto) {
     return this.meetingsService.checkIn(createAttendanceDto);
   }
 
-  /**
-   * GET /api/meetings/stats/:memberId
-   * Estatísticas de presença do membro
-   */
   @Get('stats/:memberId')
   getMemberStats(@Param('memberId') memberId: string) {
     return this.meetingsService.getMemberStats(memberId);

@@ -21,20 +21,12 @@ import { IntentionStatus } from '../../common/enums';
 export class IntentionsController {
   constructor(private readonly intentionsService: IntentionsService) {}
 
-  /**
-   * POST /api/intentions
-   * Criar nova intenção (público)
-   */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   create(@Body() createIntentionDto: CreateIntentionDto) {
     return this.intentionsService.create(createIntentionDto);
   }
 
-  /**
-   * GET /api/intentions
-   * Listar intenções (admin only)
-   */
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -50,10 +42,6 @@ export class IntentionsController {
     });
   }
 
-  /**
-   * GET /api/intentions/:id
-   * Buscar intenção por ID (admin only)
-   */
   @Get(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -61,10 +49,6 @@ export class IntentionsController {
     return this.intentionsService.findOne(id);
   }
 
-  /**
-   * PATCH /api/intentions/:id
-   * Aprovar ou recusar intenção (admin only)
-   */
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')

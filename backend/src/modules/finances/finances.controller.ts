@@ -23,12 +23,6 @@ import { PaymentStatus } from '../../common/enums';
 export class FinancesController {
   constructor(private readonly financesService: FinancesService) {}
 
-  // ==================== SUBSCRIPTIONS ====================
-
-  /**
-   * POST /api/finances/subscriptions
-   * Criar nova assinatura (admin only)
-   */
   @Post('subscriptions')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -37,10 +31,6 @@ export class FinancesController {
     return this.financesService.createSubscription(createSubscriptionDto);
   }
 
-  /**
-   * GET /api/finances/subscriptions
-   * Listar assinaturas (admin only)
-   */
   @Get('subscriptions')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -56,10 +46,6 @@ export class FinancesController {
     });
   }
 
-  /**
-   * GET /api/finances/subscriptions/:id
-   * Buscar assinatura por ID (admin only)
-   */
   @Get('subscriptions/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -67,10 +53,6 @@ export class FinancesController {
     return this.financesService.findOneSubscription(id);
   }
 
-  /**
-   * DELETE /api/finances/subscriptions/:id
-   * Deletar assinatura (admin only)
-   */
   @Delete('subscriptions/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -79,12 +61,6 @@ export class FinancesController {
     await this.financesService.removeSubscription(id);
   }
 
-  // ==================== PAYMENTS ====================
-
-  /**
-   * POST /api/finances/payments
-   * Criar pagamento (admin only)
-   */
   @Post('payments')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -93,10 +69,6 @@ export class FinancesController {
     return this.financesService.createPayment(createPaymentDto);
   }
 
-  /**
-   * GET /api/finances/payments
-   * Listar pagamentos (admin only)
-   */
   @Get('payments')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -104,10 +76,6 @@ export class FinancesController {
     return this.financesService.findAllPayments({ status });
   }
 
-  /**
-   * GET /api/finances/payments/:id
-   * Buscar pagamento por ID (admin only)
-   */
   @Get('payments/:id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -115,10 +83,6 @@ export class FinancesController {
     return this.financesService.findOnePayment(id);
   }
 
-  /**
-   * PATCH /api/finances/payments/:id/status
-   * Atualizar status do pagamento (admin only)
-   */
   @Patch('payments/:id/status')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -126,12 +90,6 @@ export class FinancesController {
     return this.financesService.updatePaymentStatus(id, updateDto);
   }
 
-  // ==================== REPORTS ====================
-
-  /**
-   * GET /api/finances/reports/general
-   * Relatório financeiro geral (admin only)
-   */
   @Get('reports/general')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -139,10 +97,6 @@ export class FinancesController {
     return this.financesService.getFinancialReport();
   }
 
-  /**
-   * GET /api/finances/reports/member/:memberId
-   * Histórico de pagamentos do membro (admin only)
-   */
   @Get('reports/member/:memberId')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')

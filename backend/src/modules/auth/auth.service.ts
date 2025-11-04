@@ -24,9 +24,6 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  /**
-   * Login - Autenticar usuário e retornar tokens JWT
-   */
   async login(loginDto: LoginDto): Promise<{
     accessToken: string;
     refreshToken: string;
@@ -43,7 +40,6 @@ export class AuthService {
     const { email, password } = loginDto;
 
     try {
-      // Buscar usuário pelo email
       const user = await this.prisma.user.findUnique({
         where: { email: email.toLowerCase() },
         include: {
@@ -61,25 +57,21 @@ export class AuthService {
         throw new UnauthorizedException('Email ou senha incorretos');
       }
 
-      // Verificar se o usuário tem senha cadastrada
       if (!user.passwordHash) {
         throw new UnauthorizedException(
           'Usuário não possui senha cadastrada. Por favor, use o fluxo de registro.',
         );
       }
 
-      // Verificar senha
       const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
       if (!isPasswordValid) {
         throw new UnauthorizedException('Email ou senha incorretos');
       }
 
-      // Verificar se membro está ativo (se for membro)
       if (user.member && user.member.status !== 'ACTIVE') {
         throw new UnauthorizedException(`Conta ${user.member.status.toLowerCase()}`);
       }
 
-      // Gerar tokens
       const tokens = await this.generateTokens(user.id, user.email, user.role);
 
       return {
@@ -104,9 +96,6 @@ export class AuthService {
     }
   }
 
-  /**
-   * Registro - Criar novo usuário
-   */
   async register(registerDto: RegisterDto): Promise<{
     accessToken: string;
     refreshToken: string;
@@ -123,7 +112,6 @@ export class AuthService {
     const { email, password } = registerDto;
 
     try {
-      // Verificar se email já existe
       const existingUser = await this.prisma.user.findUnique({
         where: { email: email.toLowerCase() },
       });
@@ -132,12 +120,10 @@ export class AuthService {
         throw new ConflictException('Email já cadastrado');
       }
 
-      // Validar senha
       if (password.length < 6) {
         throw new BadRequestException('Senha deve ter no mínimo 6 caracteres');
       }
 
-      // Verificar se já existe um Member com este email
       const existingMember = await this.prisma.member.findUnique({
         where: { email: email.toLowerCase() },
         select: {
@@ -147,10 +133,8 @@ export class AuthService {
         },
       });
 
-      // Hash da senha
       const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
-      // Criar usuário, associando ao Member se existir
       const user = await this.prisma.user.create({
         data: {
           email: email.toLowerCase(),
@@ -169,7 +153,6 @@ export class AuthService {
         },
       });
 
-      // Gerar tokens
       const tokens = await this.generateTokens(user.id, user.email, user.role);
 
       return {
@@ -194,20 +177,15 @@ export class AuthService {
     }
   }
 
-  /**
-   * Refresh - Renovar access token usando refresh token
-   */
   async refresh(refreshToken: string): Promise<{
     accessToken: string;
     refreshToken: string;
   }> {
     try {
-      // Verificar refresh token
       const payload = await this.jwtService.verifyAsync<JwtPayload>(refreshToken, {
         secret: process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || 'refresh-secret',
       });
 
-      // Buscar usuário para garantir que ainda existe
       const user = await this.prisma.user.findUnique({
         where: { id: payload.sub },
       });
@@ -216,16 +194,12 @@ export class AuthService {
         throw new UnauthorizedException('Usuário não encontrado');
       }
 
-      // Gerar novos tokens
       return this.generateTokens(user.id, user.email, user.role);
     } catch (error) {
       throw new UnauthorizedException('Refresh token inválido ou expirado');
     }
   }
 
-  /**
-   * Validar token - Verificar se token é válido
-   */
   async validateToken(token: string): Promise<{
     valid: boolean;
     user?: {
@@ -250,16 +224,12 @@ export class AuthService {
     }
   }
 
-  /**
-   * Alterar senha
-   */
   async changePassword(
     userId: string,
     currentPassword: string,
     newPassword: string,
   ): Promise<{ success: boolean }> {
     try {
-      // Buscar usuário
       const user = await this.prisma.user.findUnique({
         where: { id: userId },
       });
@@ -268,7 +238,6 @@ export class AuthService {
         throw new NotFoundException('Usuário não encontrado');
       }
 
-      // Verificar senha atual
       if (user.passwordHash) {
         const isPasswordValid = await bcrypt.compare(currentPassword, user.passwordHash);
         if (!isPasswordValid) {
@@ -276,15 +245,12 @@ export class AuthService {
         }
       }
 
-      // Validar nova senha
       if (newPassword.length < 6) {
         throw new BadRequestException('Nova senha deve ter no mínimo 6 caracteres');
       }
 
-      // Hash da nova senha
       const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
 
-      // Atualizar senha
       await this.prisma.user.update({
         where: { id: userId },
         data: { passwordHash },
@@ -303,9 +269,6 @@ export class AuthService {
     }
   }
 
-  /**
-   * Gerar tokens JWT (access e refresh)
-   */
   private async generateTokens(
     userId: string,
     email: string,
@@ -321,12 +284,10 @@ export class AuthService {
     };
 
     const [accessToken, refreshToken] = await Promise.all([
-      // Access Token
       this.jwtService.signAsync(payload, {
         expiresIn: ACCESS_TOKEN_EXPIRATION,
         secret: process.env.JWT_SECRET || 'default-secret',
       }),
-      // Refresh Token
       this.jwtService.signAsync(payload, {
         expiresIn: REFRESH_TOKEN_EXPIRATION,
         secret: process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || 'refresh-secret',

@@ -11,10 +11,6 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  /**
-   * POST /api/auth/login
-   * Login e obter tokens JWT
-   */
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -22,10 +18,6 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
-  /**
-   * POST /api/auth/register
-   * Registrar novo usuário
-   */
   @Public()
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
@@ -33,10 +25,6 @@ export class AuthController {
     return this.authService.register(registerDto);
   }
 
-  /**
-   * POST /api/auth/refresh
-   * Renovar token de acesso
-   */
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
@@ -44,10 +32,6 @@ export class AuthController {
     return this.authService.refresh(refreshToken);
   }
 
-  /**
-   * POST /api/auth/validate
-   * Validar token
-   */
   @Public()
   @Post('validate')
   @HttpCode(HttpStatus.OK)
@@ -55,10 +39,6 @@ export class AuthController {
     return this.authService.validateToken(token);
   }
 
-  /**
-   * PATCH /api/auth/change-password
-   * Alterar senha (requer autenticação)
-   */
   @UseGuards(JwtAuthGuard)
   @Patch('change-password')
   @HttpCode(HttpStatus.OK)

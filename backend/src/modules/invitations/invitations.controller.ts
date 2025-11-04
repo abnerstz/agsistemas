@@ -8,10 +8,6 @@ import { RolesGuard, Roles } from '../auth/guards/roles.guard';
 export class InvitationsController {
   constructor(private readonly invitationsService: InvitationsService) {}
 
-  /**
-   * POST /api/invitations
-   * Criar convite manualmente (admin only)
-   */
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -20,10 +16,6 @@ export class InvitationsController {
     return this.invitationsService.create(createInvitationDto);
   }
 
-  /**
-   * GET /api/invitations
-   * Listar todos os convites (admin only)
-   */
   @Get()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -31,10 +23,6 @@ export class InvitationsController {
     return this.invitationsService.findAll();
   }
 
-  /**
-   * GET /api/invitations/validate/:token
-   * Validar token de convite (público)
-   */
   @Get('validate/:token')
   validateToken(@Param('token') token: string) {
     return this.invitationsService.validateToken(token);

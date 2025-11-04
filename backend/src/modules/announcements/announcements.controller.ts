@@ -21,10 +21,6 @@ import { RolesGuard, Roles } from '../auth/guards/roles.guard';
 export class AnnouncementsController {
   constructor(private readonly announcementsService: AnnouncementsService) {}
 
-  /**
-   * POST /api/announcements
-   * Criar novo anúncio (admin only)
-   */
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -33,10 +29,6 @@ export class AnnouncementsController {
     return this.announcementsService.create(createAnnouncementDto);
   }
 
-  /**
-   * GET /api/announcements
-   * Listar anúncios
-   */
   @Get()
   findAll(@Query('pinned') pinned?: string) {
     return this.announcementsService.findAll({
@@ -44,28 +36,16 @@ export class AnnouncementsController {
     });
   }
 
-  /**
-   * GET /api/announcements/recent
-   * Obter anúncios recentes
-   */
   @Get('recent')
   getRecent() {
     return this.announcementsService.getRecent();
   }
 
-  /**
-   * GET /api/announcements/:id
-   * Buscar anúncio por ID
-   */
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.announcementsService.findOne(id);
   }
 
-  /**
-   * PATCH /api/announcements/:id
-   * Atualizar anúncio (admin only)
-   */
   @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
@@ -85,10 +65,6 @@ export class AnnouncementsController {
     await this.announcementsService.remove(id);
   }
 
-  /**
-   * PATCH /api/announcements/:id/toggle-pin
-   * Fixar/desafixar anúncio (admin only)
-   */
   @Patch(':id/toggle-pin')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')

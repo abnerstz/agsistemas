@@ -81,10 +81,8 @@ export default function RegisterPage() {
   });
 
   const onSubmit = (data: MemberFormData) => {
-    // Limpar campos vazios antes de enviar
     const cleanedData: MemberFormData = {
       ...data,
-      // Remover campos opcionais vazios
       birthDate: data.birthDate || undefined,
       cpf: data.cpf || undefined,
       companyDescription: data.companyDescription || undefined,
@@ -205,7 +203,6 @@ export default function RegisterPage() {
             onSubmit={handleSubmit(
               onSubmit,
               (errors) => {
-                // Log de erros de validação para debug
                 console.log('Erros de validação:', errors);
                 toast({
                   title: 'Erro de validação',

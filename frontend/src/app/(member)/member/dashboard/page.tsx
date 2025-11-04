@@ -22,7 +22,6 @@ export default function MemberDashboardPage() {
     enabled: !!memberId && isAuthenticated,
   });
 
-  // Se não tem memberId mas está autenticado, mostrar mensagem apropriada
   if (!memberId && isAuthenticated) {
     return (
       <div className="container mx-auto p-4 md:p-6">

@@ -21,33 +21,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthResponse['user'] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Verificar se há token e user no localStorage
   useEffect(() => {
     const initAuth = () => {
       const accessToken = localStorage.getItem('accessToken');
       const savedUser = localStorage.getItem('user');
       
-      // Se existe token e user no localStorage, considerar autenticado
       if (accessToken && savedUser) {
         try {
           const user = JSON.parse(savedUser);
-          // Verificar se o user tem role válido
           if (user && user.role && (user.role === 'ADMIN' || user.role === 'MEMBER')) {
             setUser(user);
           } else {
-            // User inválido, limpar
             localStorage.removeItem('accessToken');
             localStorage.removeItem('refreshToken');
             localStorage.removeItem('user');
           }
         } catch {
-          // User inválido no localStorage, limpar
           localStorage.removeItem('accessToken');
           localStorage.removeItem('refreshToken');
           localStorage.removeItem('user');
         }
       } else {
-        // Não tem token ou user, garantir que está limpo
         if (!accessToken) {
           localStorage.removeItem('refreshToken');
           localStorage.removeItem('user');
@@ -64,7 +58,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await authApi.login({ email, password });
     localStorage.setItem('accessToken', response.accessToken);
     localStorage.setItem('refreshToken', response.refreshToken);
-    // Salvar também o user completo com member no localStorage para recuperar depois
     localStorage.setItem('user', JSON.stringify(response.user));
     setUser(response.user);
   };

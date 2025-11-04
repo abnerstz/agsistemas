@@ -96,7 +96,6 @@ export function Sidebar({ navItems }: SidebarProps) {
   return <SidebarContent />;
 }
 
-// Componente separado para mobile menu button
 export function MobileMenuButton({ navItems }: SidebarProps) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
@@ -179,7 +178,6 @@ export function MobileMenuButton({ navItems }: SidebarProps) {
   );
 }
 
-// Admin navigation items
 export const adminNavItems: NavItem[] = [
   {
     title: 'Dashboard',
@@ -208,7 +206,6 @@ export const adminNavItems: NavItem[] = [
   },
 ];
 
-// Member navigation items
 export const memberNavItems: NavItem[] = [
   {
     title: 'Dashboard',
